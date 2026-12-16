@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "12c7c92cedb09767c8e2852b5678b32bc1d84610",
+ "base": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "e5d221a7bc7adf690079feb057b19ae9f4ee4f2aa92f3a190a173182af42ec77",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 195,
+   "exercise": "1.10",
+   "quote": "      r.nextPc  := fetch.io.next_pc",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "r.nextPc := fetch.io.next_pc takes the address that the PC register of\nInstructionFetch will load at the next clock edge: the jump target for a\ntaken branch, jal or jalr, and pc + 4 otherwise. It is the same signal\nthat drives the PC update (when(commit) pc := next_pc), so the retire\nrecord reports what the hardware actually does, and the golden model,\nwhich compares every field, catches any error in the fetch redirect\nlogic at the instruction where it happens.\n\nThe other ways all go wrong:\n1. pc + 4: wrong for every taken branch and every jump.\n2. Only the jump target, or alu_result: wrong for every instruction that\n   does not transfer control, not-taken branches included (and\n   alu_result also keeps bit 0 of a jalr target).\n3. A second mux in CPU.scala that recomputes the next PC: the two copies\n   can disagree. The record may then be right while the PC is wrong,\n   which hides the real bug.\n4. RegNext, or reading the PC register in the next cycle: a single-cycle\n   instruction retires in the cycle it executes, so the record needs the\n   combinational value of this cycle. The PC register still holds the\n   current instruction's own address, one cycle behind.\n\nThe width stays 32 bits (XLEN): the PC wraps at 2^32, as the golden\nmodel does, so +& with a carry bit would be wrong. The line is inside\nwhen(!halts) because an instruction that halts the core has no next\ninstruction: its record must keep nextPc = pc, set above. Outside the\nwhen, a jal to a misaligned target, which does not redirect, would\nreport pc + 4, an address the core never goes to."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+   "line": 84,
+   "exercise": "1.2",
+   "quote": "  val is_fence_i = io.inst(6, 0) === \"b0001111\".U && io.inst(14, 12) === \"b001\".U",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: 0x0ff5950f. This is a FENCE.I (opcode 0001111, funct3 001), but\nwith rd = a0, rs1 = a1 and a nonzero imm.\n\nOutput: the bootcamp table does not know this word, so ctrl.legal is\nfalse. This line makes is_fence_i true, so d.legal is true. Because\nis_kind is gated by ctrl.legal, every flag (load, store, branch, jal,\nrd_write, ...) is false. The word is a legal no-op that only advances\nthe PC by 4, and a0 is not written.\n\nWhat breaks if the line is wrong:\n\nAlways false: FENCE.I is decoded as an illegal instruction and the core\nhalts on it (exit code 67). FenceISpec \"run an instruction it stored,\nafter fence.i\" fails: the golden model supports Zifencei, retires the\nfence.i normally with nextPc = pc + 4, so co-simulation reports a\nmismatch at this instruction; the last record is not the ecall halt,\nand a0 is not 42. T1DecodeSpec \"decode fence.i as a legal\ninstruction...\" fails at d.legal.expect.\n\nToo narrow (comparing the whole word with 0x0000100f): the canonical\nfence.i passes, but 0x0ff5950f is decoded as illegal and halts the\ncore. FenceISpec \"accept fence.i with any value in its unused fields\"\nfails, and so do the 200 words of T1DecodeSpec with funct3 = 001 and\nthe other fields random.\n\nToo wide (comparing the opcode only, not funct3): 0x0000200f (MISC-MEM,\nfunct3 = 010) is decoded as legal. T1DecodeSpec \"report words that are\nno RV32I_Zifencei instruction as not legal\" fails."
+  }
+ ],
+ "answered_at": "2026-12-16T17:59:08+0800"
+}
