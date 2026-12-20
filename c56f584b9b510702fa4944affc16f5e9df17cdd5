@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "c56f584b9b510702fa4944affc16f5e9df17cdd5",
+ "base": "b066b00a31a24d8dec555ef0bb3ba6ecc8cc6329",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "37f6f16e06a627fcfef2cebe3781600fa569f3c751439322242a7189f118e00c",
+ "questions": [
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 34,
+   "exercise": null,
+   "quote": "    andi    t0, t0, 1           # t0 = the lowest kept bit",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_f32_to_bf16, the srli before this andi moves the whole upper half of the binary32 pattern (sign, exponent and seven fraction bits, up to 0xFFFF) to the bottom, and the andi keeps only its bit 0, which is bit 16 of the input, the lowest bit that BF16 keeps.\nAdding that bit (0 or 1) with 0x7FFF makes a tie (low half exactly 0x8000) round up only when the kept part is odd, which is round to nearest with ties to even.\nWithout the andi, one call would take one cycle fewer, since the routine has no branch and every instruction runs once in one cycle on T1.\nBut the whole upper half would be added instead of one bit, so the result would be wrong: for 0x3F808000, a tie on an even kept part, the routine would return 0x3F81 instead of 0x3F80, and it would fail its checks; correctness comes before cost."
+  },
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 52,
+   "exercise": null,
+   "quote": "    slli    t0, a0, 21",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_fold, this slli moves bit 10 of the angle up to bit 31, and the srai after it copies that bit into all 32 bits, so t0 becomes the mask s: 0 when bit 10 is clear and -1 when it is set.\nBit 10 tells whether p = angle & 0x7FF is at least Q = 1024, the case where the angle is mirrored.\nWith s = -1, the xor, andi and sub give (p ^ 0x7FF) + 1 = 2048 - p, and with s = 0 they leave p as it is, so no branch is needed.\nWithout the slli, one call would take one cycle fewer, since quiz_fold has no branch and every instruction runs once in one cycle on T1.\nBut the srai would read whatever t0 held, and even a srai of the angle itself would copy its sign bit, not bit 10: for angle = 1500 the mask would be 0 and r would be 1500 instead of 548, so the routine would fail its checks; correctness comes before cost."
+  }
+ ],
+ "answered_at": "2026-12-21T00:49:33+0800"
+}
