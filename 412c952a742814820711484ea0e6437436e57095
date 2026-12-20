@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "412c952a742814820711484ea0e6437436e57095",
+ "base": "12c7c92cedb09767c8e2852b5678b32bc1d84610",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "software/programs/quiz-enc/routines.S"
+ ],
+ "change_sha256": "59d9eba32257553a20d299f0158bb2618fdc831e8b89f1aa6f31bec1b58668be",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 56,
+   "exercise": null,
+   "quote": "    slli    a0, a0, 12          # funct3    -> w[14:12]",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads a0 (the funct3 argument) and writes a0 (funct3 shifted\nto bits 14:12), so the argument is overwritten. This is allowed because a0 is\na caller-saved register: the callee may change it without saving it, and a0\nalso carries the return value. The rule the routine must keep is that the\ncallee-saved registers, s0 to s11 and sp, come back unchanged. quiz_mk_b only\nuses a0-a3 and t0, which are all caller-saved, and it does not touch ra, so\nit needs no save or restore on the stack."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 44,
+   "exercise": null,
+   "quote": "    slli    a3, a3, 7           # imm[4:0]  -> w[11:7]",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "It moves imm[4:0], which the andi above left in bits 4:0, up to bits 11:7,\nwhere the S format stores it. Without it, one call would take one cycle\nfewer: the routine has no branch, so every instruction runs once, and on the\nsingle-cycle core each instruction takes one cycle. But the word would be\nwrong: imm[4:0] would be ORed into the opcode bits 6:0 (0x23 becomes 0x2B\nfor an offset of 8, so it is no longer a store) and w[11:7] would stay 0.\nmk_s would fail, and correctness is graded before cost."
+  }
+ ],
+ "answered_at": "2026-12-20T16:22:51+0800"
+}
