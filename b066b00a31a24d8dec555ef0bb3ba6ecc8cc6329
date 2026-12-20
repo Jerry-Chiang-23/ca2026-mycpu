@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "b066b00a31a24d8dec555ef0bb3ba6ecc8cc6329",
+ "base": "9652cb1be3aafcefa0964e3e6fbacb47fc75b2e7",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "software/programs/quiz-nn/routines.S"
+ ],
+ "change_sha256": "48314041d02409c1f44937642095f2734a882f62784e2d8674a3aa025e1c07f2",
+ "questions": [
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 21,
+   "exercise": null,
+   "quote": "    slli    t1, t0, 7           # t1 = 1152p",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_rank, this slli multiplies 9p by 128 to give 1152p, the 128 part of 133 in 1197 = 9 * 133 = 9 * (128 + 4 + 1); the two add instructions after it sum 1152p + 36p + 9p = 1197p. Without it, one call would take one cycle fewer, since quiz_rank has no branch and every instruction runs once in one cycle on T1. But t1 would hold whatever value was left in it, so the result would be wrong (even with t1 = 0 it would be 45p, not 1197p), and the routine would fail its checks; correctness comes before cost."
+  },
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 36,
+   "exercise": null,
+   "quote": "    lui     t1, %hi(quiz_states)",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_slot, this lui puts the upper 20 bits of the address of quiz_states, which the linker fills in through %hi, into t1, and the addi after it adds the low 12 bits through %lo; %hi is rounded so that the sign-extended %lo still gives the exact address.\nThe routine then adds 130 * i to that base. Without the lui, one call would take one cycle fewer, since quiz_slot has no branch and every instruction runs once in one cycle on T1. But t1 would hold whatever value was left in it, so the returned address would not point into quiz_states and every slot check would fail; correctness comes before cost."
+  }
+ ],
+ "answered_at": "2026-12-20T23:59:03+0800"
+}
