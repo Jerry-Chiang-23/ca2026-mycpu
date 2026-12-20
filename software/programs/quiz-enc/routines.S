@@ -78,21 +78,22 @@ quiz_mk_b:                      # a0 = funct3, a1 = rs1, a2 = rs2, a3 = off (eve
     .globl quiz_mk_j
     .type quiz_mk_j, @function
 quiz_mk_j:                      # a0 = rd, a1 = off (even, -1048576 to 1048574)
-    slli    a0, a0, 7           # rd        -> w[11:7]
+    // In range, off[20] is the sign bit, so off[20] and off[19:12] are
+    // already where the word wants them (w[31] and w[19:12]): one mask keeps
+    // both. off << 20 puts off[10:1] at w[30:21], but also off[11] at w[31]:
+    // that bit moves down to w[20], and w[31] of the shifted copy is cleared.
+    slli    a0, a0, 7           # rd -> w[11:7]
     ori     a0, a0, 0x6F        # opcode: jal
-    lui     t0, 0xFF            # t0 = 0x000FF000, too wide for andi
-    and     t0, a1, t0          # off[19:12] -> w[19:12], already in place
+    lui     t0, 0x800FF         # t0 = 0x800FF000
+    and     t0, a1, t0          # off[20] -> w[31], off[19:12] -> w[19:12]
+    slli    t1, a1, 20          # off[10:1] -> w[30:21], off[11] at bit 31
+    srli    t2, t1, 31
+    slli    t2, t2, 20          # off[11] -> w[20]
+    slli    t1, t1, 1
+    srli    t1, t1, 1           # clear bit 31 of the shifted copy
     or      a0, a0, t0
-    srli    t0, a1, 20          # off[20] to bit 0
-    slli    t0, t0, 31          # off[20]   -> w[31]
-    or      a0, a0, t0
-    andi    t0, a1, 0x7FE       # keep off[10:1]
-    slli    t0, t0, 20          # off[10:1] -> w[30:21]
-    or      a0, a0, t0
-    srli    t0, a1, 11
-    andi    t0, t0, 1           # off[11] at bit 0
-    slli    t0, t0, 20          # off[11]   -> w[20]
-    or      a0, a0, t0
+    or      a0, a0, t1
+    or      a0, a0, t2
     ret
     .size quiz_mk_j, .-quiz_mk_j
 
