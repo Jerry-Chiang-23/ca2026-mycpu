@@ -1,0 +1,41 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "748e334c48fecc86a8dc0197edce0d730443bbc1",
+ "base": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala",
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S",
+  "software/programs/quiz-nn/routines.S",
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "e12d318a8be23836e3873443fd692c8b7eb0992139973cff5d6967a7bbbc0f9d",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+   "line": 97,
+   "exercise": "1.6",
+   "quote": "  io.access         := io.enable && (io.load || io.store) && !io.misaligned",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "This line decides whether the instruction makes an access on the data port: the next line drives dmem.req.valid from it, and done waits for an answer only when access is set.\nOne input where it matters is a misaligned store such as sw t0, 3(s0) with s0 word aligned: enable and store are 1, but misaligned is 1, so access is 0, no request reaches the port, memory is not written, and the core halts with cause Misaligned.\nIf the !misaligned term were missing, the request would go out: T1MemoryAccessSpec \"refuse a misaligned access without sending a request\" and T1CpuSpec \"put no request on the data port for an instruction that halts before its access\" would see dmem.req.valid = 1, and HaltSpec \"halt on a misaligned load or store ... before it touches memory\" would find its kept word 0x11223344 overwritten, or the simulation ended by a store to SimCtrl.\nIf the enable term were missing, a store at the reset vector would be sent while reset is held, and T1CpuSpec \"request nothing and retire nothing while reset is held\" and T1MemoryAccessSpec \"send nothing while disabled\" would fail."
+  },
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 61,
+   "exercise": null,
+   "quote": "    sub     a0, a0, t2          # a0 = |a|",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_qmul15, this sub finishes the absolute value of a without a branch: srai makes t2 the sign mask of a (0 or -1), xor turns a negative a into ~a, which is one less than |a|, and subtracting the mask -1 adds that 1 back, since -a = ~a + 1 in two's complement; for a >= 0 the mask is 0 and nothing changes.\n|a| then goes to quiz_mulu as an operand, and the sign comes back at the end from the mask kept in a2.\nWithout the sub, one call would take one cycle fewer, since this part has no branch and every instruction runs once in one cycle on T1.\nBut a negative a would enter the multiply as |a| - 1, so the product would be short by |b|: quiz_qmul15(-1, 32767) would return 0 instead of -1, and the routine would fail its checks; correctness comes before cost."
+  }
+ ],
+ "answered_at": "2026-12-21T01:49:48+0800"
+}
