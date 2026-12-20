@@ -1,0 +1,32 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "9652cb1be3aafcefa0964e3e6fbacb47fc75b2e7",
+ "base": "412c952a742814820711484ea0e6437436e57095",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "software/programs/quiz-arith/routines.S",
+  "software/programs/quiz-enc/routines.S"
+ ],
+ "change_sha256": "0c30123e2005d12f9491639f0d68e9460ebea4a2f3b7bf78e9f8278392fd80d4",
+ "questions": [
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 59,
+   "exercise": null,
+   "quote": "    srai    t2, a0, 31          # t2 = sign mask of a (0 or -1)",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "This line generates the sign mask of a: 0 when a >= 0 and -1 (all ones)\nwhen a < 0. The next two lines use (a ^ mask) - mask to get |a| without\na branch, because -a = ~a + 1 in two's complement. The mask is also\nused to decide the sign of the product.\nWithout it, one call would take one cycle fewer, but t2 would hold an\nundefined value, so |a| and the sign of the product would be wrong and\nthe routine would fail its checks. A branch (bgez) could also give |a|,\nbut on a pipeline a mispredicted branch costs a flush, while this\nsequence costs the same on every input."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 88,
+   "exercise": null,
+   "quote": "    and     t0, a1, t0          # off[20] -> w[31], off[19:12] -> w[19:12]",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads a1 (the offset) and t0 (the mask loaded by lui),\nand writes t0, which is overwritten by the result.\nt0 is a caller-saved temporary register, so it can be overwritten\nwithout saving it; a1 is only read here, because the next line needs it\nagain.\nRule: the callee-saved registers s0-s11 and the stack pointer sp must\ncome back unchanged. Since this routine uses only caller-saved registers\nand does not modify the return address ra, no save or restore is needed."
+  }
+ ],
+ "answered_at": "2026-12-20T23:31:34+0800"
+}
