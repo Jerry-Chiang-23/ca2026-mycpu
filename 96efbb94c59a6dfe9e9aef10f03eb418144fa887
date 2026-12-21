@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "96efbb94c59a6dfe9e9aef10f03eb418144fa887",
+ "base": "748e334c48fecc86a8dc0197edce0d730443bbc1",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "0a11d97eeafff9ad60e1e2480ddb64739f6ae2421b67c44a1d3fa4bb4c123886",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala",
+   "line": 44,
+   "exercise": "2.2",
+   "quote": "    val a_signed = io.op === MulOp.Mulh || io.op === MulOp.Mulhsu",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "In the product of Multiplier, a_signed decides when operand a gets its sign bit as the 33rd bit of a33: a is signed for mulh and for mulhsu (signed x unsigned), and for mul it does not matter, since the low half of the product is the same either way.\nWith only MulOp.Mulh, as b_signed is written, mulhsu would read a negative a as a large unsigned number: for a = -1 and b = 2 the high half would be 0x00000001 instead of 0xFFFFFFFF.\nWith && instead of ||, a_signed would never be true, since op holds one value, and both mulh and mulhsu would read a as unsigned, the bug of the mulh-unsigned mutant.\nEither mistake fails MulSpec and the rv32um-mulhsu test of make test-riscv-tests.\nWriting io.op =/= MulOp.Mulhu would also be correct, since it only adds mul; listing the two instructions that need a signed a states the rule of the specification directly."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 223,
+   "exercise": "2.5",
+   "quote": "      is(DivState.Idle) {",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "In the switch on state of Divider, this branch decides the next state while the divider is DivState.Idle and kill is low: when req.fire is high, state becomes DivState.Setup at the next clock edge, and otherwise it stays Idle.\nIts value matters in the cycle in which the core issues a division, cycle 0 of the request: the divider is still Idle, req.ready is high, req.valid is high, so req.fire is high and the operands are captured in the same cycle.\nFrom cycle 1 on, state is Setup, and the signals that read state change with it: busy (state =/= DivState.Idle) goes high, and req.ready (state === DivState.Idle && !kill) goes low, so the request that the core keeps on the port while it waits is not accepted a second time.\nIf this branch did not move to Setup, the divider would never leave Idle: no response would come, done would stay low, and the core would wait forever on its first division, which DivSpec and T2CpuSpec would catch."
+  }
+ ],
+ "answered_at": "2026-12-22T02:04:15+0800"
+}
