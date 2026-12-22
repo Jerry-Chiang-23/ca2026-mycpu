@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "359aa3c6e5df0e80f5e67eccf191dcb915f9500e",
+ "base": "96efbb94c59a6dfe9e9aef10f03eb418144fa887",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "ae4cb98a18232bc6c71791597e76d04dbf966414629d9268e127aade4ecf97b1",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 416,
+   "exercise": "3.2",
+   "quote": "    mepc             := io.trap.epc",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "One input: an ecall at pc 0x80000010, so trap_taken is high and io.trap.epc is 0x80000010.\nThen mepc becomes 0x80000010, the address of the ecall itself.\nFor an interrupt, epc is the pc of the instruction that has not executed, and mepc gets that address.\nThe handler reads mepc with csrr, and mret returns to it through io.mret.pc.\nIf the line is wrong, T3TrapSpec fails, since it checks mepc, mcause and mtval for every exception of T3-02.\nThe ecall program also fails: its handler adds 4 to mepc and runs mret, so mret jumps to a wrong address.\nThe cosim run against the golden model then reports a mismatch right after that mret."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+   "line": 104,
+   "exercise": "3.6",
+   "quote": "      (write && at(MtimeHi)) -> Cat(wdata, mtime(31, 0))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "A store to MtimeHi must replace the high half of mtime and keep the low half, so Cat puts wdata above mtime(31, 0).\nCat puts its first argument in the high bits, so the order wdata then mtime(31, 0) is the only right one.\nWith Cat(mtime(31, 0), wdata) the new value would land in the low half and the old low half would move up.\nWith Cat(wdata, 0.U(32.W)) the store would clear the low half, which the contract forbids.\nThe result goes to mtime_stored, and only then is tick added, so a store and a tick in the same cycle are both kept.\nTwo separate when blocks that assign mtime would lose one of them, because the last connection wins.\nClintSpec catches each of these: it writes one half, reads both halves back, and checks a store in a tick cycle and the carry."
+  }
+ ],
+ "answered_at": "2026-12-23T03:11:24+0800"
+}
