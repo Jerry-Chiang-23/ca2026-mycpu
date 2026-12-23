@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "9ba3d585a5b2b9cc30439e63dbf8f6f84544024f",
+ "base": "359aa3c6e5df0e80f5e67eccf191dcb915f9500e",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "0eb6d97d2288a32d24692d442c7705fa24580e541dcfba6ffa26dc56d5a35e53",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 395,
+   "exercise": "4.6",
+   "quote": "  mem_waiting := mem_stays",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: 'irqtrap' reaches a 'wfi' in MEM while 'wake' is low, so 'completes' is low and 'mem_stays' is 1.\nThe line then sets 'mem_waiting' to 1 in the next cycle, and 'mem_mip' keeps the 'mip' of that decision.\nWhen the timer interrupt becomes pending, 'take_interrupt' stays 0 for that cycle because of 'mem_waiting', so the 'wfi' commits first and the interrupt is taken after it with 'mepc' at the 'wfi' pc plus 4.\nIf the line were wrong, for example always 0, 'take_interrupt' would trap on the waiting 'wfi' itself with 'mepc' at the 'wfi' pc, so the 'wfi' never retires and runs again after 'mret'.\nThen 'make cosim-programs' fails on 'irqtrap' at the first interrupt, where the golden model shows a 'wfi' record before the trap and the core shows none.\nThe same rule protects a load or store whose request was accepted, and 'LatencySpec' with D wait states fails if an interrupt cancels it after 'req_sent'."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+   "line": 90,
+   "exercise": "4.8",
+   "quote": "  keep      := resp.valid && dropping === 0.U && !flush",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: with 'I_WAIT=2', a taken branch in EX raises 'flush' in the same cycle that a response arrives for the word after the branch.\nThen 'resp.valid' is 1 but 'flush' is 1, so 'keep' is 0 and that word from the old path is not put into 'queue'.\nIn the cycles after, 'dropping' holds the requests still in flight, so each of their responses also gives 'keep' 0 until 'dropping' is back to 0.\nIf the line had no 'flush' term, that word would enter 'queue' right after it was emptied, and ID would issue an instruction that the branch skipped.\nIf it had no 'dropping' term, the later responses of the old path would be kept as well, with 'expected_pc' already at the branch target.\nEither way 'LatencySpec' fails in its test across redirects with fetches in flight, where the core retires a record from the old path and the golden model shows the target instead."
+  }
+ ],
+ "answered_at": "2026-12-24T02:00:20+0800"
+}
