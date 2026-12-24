@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "Q36141147",
+ "email": "jrylc23@gmail.com",
+ "head": "57035a257152ff2e5dc0baffa8b76024e6352a37",
+ "base": "9ba3d585a5b2b9cc30439e63dbf8f6f84544024f",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "ab64d5b7162b1f91aeb24e2d2fb3c8e243473bec9cfa59e2a9549c912f5a45ed",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+   "line": 89,
+   "exercise": "5.3",
+   "quote": "  io.master.r.bits.data := Mux(r_none, 0.U, Mux1H(r_sel, io.slaves.map(_.r.bits.data)))",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: the D master reads address 'A' of slave A, which holds 0xa, so 'r_active' is 1 and 'r_sel' is the one-hot of A when its R arrives.\nThe line then gives the master 0xa, the data of the slave that took the read, chosen by 'r_sel' and not by the address on offer now.\nFor a read of an address in no region, 'r_none' is 1 and the line gives 0, since no slave answers and 'unmapped_resp' is DECERR.\nIf the line selected with 'ar_hit' instead of 'r_sel', back-to-back reads of two slaves would return the word of the next slave, and the test of 'InterconnectSpec' that compares random traffic with a memory model would fail.\nIf it had no 'r_none' case and passed a slave word, 'unmappedRun' in 'InterconnectSpec' would fail its check that a DECERR read returns no data."
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 183,
+   "exercise": "5.6",
+   "quote": "  v_active     := v < VVisible.U",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "Input: the scan reaches 'v' = 480, the first line after the 480 visible lines, so the line gives 'v_active' = 0.\nThen 'io.video.active' is 0 for the whole line, so 'rgb' is black, and the vblank bit of 'status', which is the inverse of 'v_active', reads 1.\nIn 'v' = 479 the line gives 1, so every visible line is drawn and line 480 is not.\nIf the line compared with 'VTotal' or allowed 'v' = 480, the blank lines would count as visible: the frame of 'vgatest' would have pixels below the picture and its STATUS would never show a vblank.\nThen 'make check-vga' fails with the frame of 'vgatest' different from its golden frame, and a program that waits for vblank before it asks for a swap waits forever."
+  }
+ ],
+ "answered_at": "2026-12-25T02:31:16+0800"
+}
