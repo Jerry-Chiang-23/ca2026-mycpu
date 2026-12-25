@@ -1,0 +1,1 @@
+storeloop: 800 stores to the RAM and 800 to the VGA palette

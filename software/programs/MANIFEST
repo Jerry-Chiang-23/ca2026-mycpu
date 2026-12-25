@@ -48,3 +48,4 @@ quiz-nn    user     T1
 quiz-enc   user     T1
 twoprod    user     T4
 csrloop    privileged T4
+storeloop  vga      T5
